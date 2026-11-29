@@ -1,5 +1,5 @@
-// https against a local mtls server: certificate checks, SNI, ALPN,
-// connection reuse, large bodies, cookies and redirects.
+// Https against a local mtls server.
+
 import "fetch/fetch";
 import "mtls/mtls";
 import "server";
@@ -83,13 +83,11 @@ fn main() -> int32 {
   t_eq("one TLS connection", (int64)srv_accepts(), 1);
   t_str("Host header has the port", srv_log_header(0, "Host"), "127.0.0.1:{srv_port()}");
 
-  // the host name is the SNI, and a different host is a different connection
   r = reply_of(fetch_client_get(&c, a, url(a, "localhost", "/hello")));
   t_ok("localhost", r != (FetchReply*)0 && r->status == 200 && r->reused == 0);
   t_eq("a second connection", (int64)srv_accepts(), 2);
   t_str("SNI", srv_sni(1), "localhost");
 
-  // bodies of many records, both ways
   var big: string = "";
   var chunk: string = "0123456789abcdef";
   for i in 0..13 { chunk = chunk + chunk; }
@@ -102,7 +100,6 @@ fn main() -> int32 {
   t_ok("chunked", r != (FetchReply*)0 && r->body == "hello world");
   t_eq("still two connections", (int64)srv_accepts(), 2);
 
-  // redirects stay on TLS, and a downgrade is refused
   r = reply_of(fetch_client_get(&c, a, url(a, "localhost", "/go")));
   t_ok("redirect", r != (FetchReply*)0 && r->body == "hello over tls" && r->redirects == 1 && r->reused == 1);
   t_str("downgrade", err_of(fetch_client_get(&c, a, url(a, "localhost", "/down"))), "redirect from https to http refused");
@@ -110,7 +107,6 @@ fn main() -> int32 {
   t_ok("downgrade allowed, then the connection fails", str_starts_with(err_of(fetch_client_get(&c, a, url(a, "localhost", "/down"))), "connect failed") == 1);
   c.allow_downgrade = 0;
 
-  // Secure cookies are kept from https and sent only to https
   var jar: FetchCookieJar;
   fetch_cookie_jar_init(&jar);
   c.jar = &jar;
@@ -122,7 +118,6 @@ fn main() -> int32 {
   c.jar = (FetchCookieJar*)0;
   fetch_cookie_jar_free(&jar);
 
-  // timeout on a TLS connection
   c.timeout_ms = 150;
   var t0: int64 = net_now_ms();
   t_str("timeout", err_of(fetch_client_get(&c, a, url(a, "localhost", "/slow"))), "timed out");
@@ -131,14 +126,12 @@ fn main() -> int32 {
   t_str("a fresh connection works after", body_text(fetch_client_get(&c, a, url(a, "localhost", "/hello"))), "hello over tls");
   fetch_client_free(&c);
 
-  // without the test CA the certificate is refused
   var d: FetchClient;
   fetch_client_init(&d);
   var e: string = err_of(fetch_client_get(&d, a, url(a, "127.0.0.1", "/hello")));
   t_ok("untrusted: " + e, str_starts_with(e, "certificate refused: ") == 1);
   fetch_client_free(&d);
 
-  // unless checks are off
   fetch_client_init(&d);
   d.tls.insecure = 1;
   t_str("insecure", body_text(fetch_client_get(&d, a, url(a, "127.0.0.1", "/hello"))), "hello over tls");

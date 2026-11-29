@@ -12,7 +12,7 @@ client.jar = &jar;
 fetch_cookie_jar_free(&jar);
 ```
 
-Attach the jar to an `FetchClient` and it does the rest: it stores the `Set-Cookie` lines of every response, redirects included, and sends a `Cookie` header with each request. You can also use it by hand.
+Attach the jar to a `FetchClient` and it stores the `Set-Cookie` lines of every response, redirects included, and sends a `Cookie` header with each request.
 
 ## Calls
 
@@ -33,14 +33,10 @@ Fields of the jar: `now` (unix seconds; 0 reads the clock, a test can set it), `
 
 ## Rules
 
-- **Attributes.** `Expires`, `Max-Age`, `Domain`, `Path`, `Secure`, `HttpOnly` and `SameSite` are read. `Max-Age` wins over `Expires`. A cookie with neither lasts until the jar is freed.
-- **Host-only.** A cookie with no `Domain` is sent only to the host that set it. With a `Domain`, it also goes to the subdomains.
-- **Domain checks.** The request host must match the `Domain`. A `Domain` with no dot, such as `com`, is refused unless it is the host itself (`localhost`). For an IP address, the `Domain` must be that same address. There is no public suffix list.
-- **Path.** Without a valid `Path`, the default is the request path up to its last slash. A cookie goes to a request when its path is a prefix on a `/` boundary.
-- **Secure.** A `Secure` cookie from a response that was not over TLS is refused. It is sent only over TLS. The prefixes `__Secure-` and `__Host-` are enforced.
-- **Order.** The header lists longer paths first, then older cookies.
-- **Deleting.** A cookie that is already expired (or has `Max-Age` of 0 or less) removes the stored cookie with the same name, domain and path.
-- **Size.** A line over 8192 bytes, or a name and value over 4096, is refused.
-- **SameSite.** It is stored and has no effect. The client has no page that a request could come from.
-
-A cookie header you pass to the client yourself replaces the jar's for that request.
+- `Expires`, `Max-Age`, `Domain`, `Path`, `Secure`, `HttpOnly` and `SameSite` are read; `Max-Age` wins over `Expires`. SameSite is stored and has no effect.
+- A cookie with no `Domain` goes only to the host that set it. A `Domain` with no dot, such as `com`, is refused unless it is the host itself. There is no public suffix list.
+- A `Secure` cookie from a response that did not use TLS is refused, and is sent only over TLS. The `__Secure-` and `__Host-` prefixes are enforced.
+- The header lists longer paths first, then older cookies.
+- An already expired cookie (or `Max-Age` of 0 or less) removes the stored cookie with the same name, domain and path.
+- A line over 8192 bytes, or a name and value over 4096, is refused.
+- A `Cookie` header you pass to the client replaces the jar's for that request.

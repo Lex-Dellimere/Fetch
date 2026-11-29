@@ -1,7 +1,4 @@
-// A byte stream the client reads and writes. Plain TCP is one; a TLS stream
-// has the same shape. read and write give a count, 0 at the end of the
-// stream, or a negative error. fd is the socket to poll before a read, or -1
-// when the stream waits for itself.
+// A byte stream the client reads and writes.
 
 import "std/socket";
 

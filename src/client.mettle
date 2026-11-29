@@ -1,8 +1,4 @@
-// An HTTP/1.1 client on top of std/http: it keeps idle connections for
-// reuse, follows redirects, keeps cookies and decodes gzip and deflate.
-//
-// One FetchClient serves one thread at a time. Everything a request returns
-// is allocated in the arena you pass.
+// An HTTP/1.1 client on top of std/http.
 
 import "std/core";
 import "std/arena";
@@ -18,32 +14,31 @@ import "fetch/redirect";
 import "fetch/tls";
 import "fetch/error";
 
-// What a request returns. Everything in it lives in the arena.
 export struct FetchReply {
   status: int32;
   nheaders: int32;
   reason: string;
   headers: HttpHeader*;
-  body: string;       // followed by a zero byte that is not counted in the length
-  url: string;        // the URL that answered, after redirects
-  redirects: int32;   // how many were followed
-  reused: int32;      // 1 when a kept connection carried the final request
+  body: string;
+  url: string;
+  redirects: int32;
+  reused: int32;
 }
 
 export struct FetchClient {
-  timeout_ms: int64;        // for one request with its redirects; 0 for no limit
-  max_body: int64;          // the most body bytes taken, before and after decoding
-  max_redirects: int32;     // 0 follows none
-  allow_downgrade: int32;   // 1 lets a redirect go from https to http
-  decompress: int32;        // 1 asks for gzip and deflate and decodes them
-  keep_alive: int32;        // 1 keeps connections for reuse
-  jar: FetchCookieJar*;      // cookies are stored and sent when this is set
+  timeout_ms: int64;
+  max_body: int64;
+  max_redirects: int32;
+  allow_downgrade: int32;
+  decompress: int32;
+  keep_alive: int32;
+  jar: FetchCookieJar*;
   pool: FetchPool;
   tls: FetchTlsConfig;
-  dials: int64;             // connections opened
-  reuses: int64;            // requests sent on a kept connection
-  retries: int64;           // requests sent again after a kept connection had closed
-  detail: string;           // extra text for the last connection error
+  dials: int64;
+  reuses: int64;
+  retries: int64;
+  detail: string;
 }
 
 export fn fetch_client_init(c: FetchClient*) {
@@ -57,7 +52,7 @@ export fn fetch_client_init(c: FetchClient*) {
   fetch_tls_init(&c->tls);
 }
 
-// Closes the kept connections. The cookie jar is yours to free.
+// Closes the kept connections.
 export fn fetch_client_free(c: FetchClient*) {
   fetch_pool_close_all(&c->pool);
   fetch_tls_free(&c->tls);
@@ -115,8 +110,6 @@ fn hc_left(deadline: int64) -> int64 {
   return left;
 }
 
-// Reads once, waiting until the deadline. Returns the bytes read, 0 at the
-// end of the stream, HTTP_ERR_TIMEOUT or HTTP_ERR_IO.
 fn hc_recv(s: FetchStream*, p: uint8*, n: int64, deadline: int64) -> int64 {
   while (true) {
     var left: int64 = hc_left(deadline);
@@ -141,16 +134,15 @@ fn hc_send(s: FetchStream*, p: uint8*, n: int64) -> int64 {
   return 0;
 }
 
-// Reading state of one exchange. The buffers belong to the caller.
 struct HcIo {
   rbuf: uint8*;
   rcap: int64;
   rlen: int64;
-  cbuf: uint8*;         // chunk input after the first read, so the head in rbuf survives
+  cbuf: uint8*;
   body: uint8*;
   bcap: int64;
   blen: int64;
-  got_bytes: int32;     // 1 once any byte of the response arrived
+  got_bytes: int32;
 }
 
 fn hc_body_reserve(io: HcIo*, need: int64) -> bool {
@@ -171,8 +163,6 @@ fn hc_fill(s: FetchStream*, io: HcIo*, p: uint8*, n: int64, deadline: int64) -> 
   return r;
 }
 
-// Reads the response into io. res points into io->rbuf. *reusable says
-// the connection can carry another request.
 fn hc_read_response(c: FetchClient*, s: FetchStream*, io: HcIo*, is_head: bool, deadline: int64, res: HttpResponse*, reusable: bool*) -> int64 {
   io->rcap = 16384;
   io->rbuf = (uint8*)malloc(io->rcap);
@@ -279,7 +269,6 @@ fn hc_read_response(c: FetchClient*, s: FetchStream*, io: HcIo*, is_head: bool, 
   return 0;
 }
 
-// HTTP's "deflate" is zlib data, but some servers send it raw: try both.
 fn hc_decode(gzip: bool, src: uint8*, n: int64, max_out: int64, out: PressBuf*) -> int64 {
   press_buf_limit(out, max_out);
   var rc: int32 = PRESS_E_DATA;
@@ -298,14 +287,13 @@ fn hc_decode(gzip: bool, src: uint8*, n: int64, max_out: int64, out: PressBuf*) 
   return FETCH_CLIENT_ERR_ENCODING;
 }
 
-// Copies the response into the arena, decoding the body when asked.
 fn hc_finish(c: FetchClient*, arena: Arena*, res: HttpResponse*, io: HcIo*, decode: bool, out: FetchReply*) -> int64 {
   out->status = res->status;
   out->reason = hc_copy(arena, res->reason);
   out->headers = (HttpHeader*)arena_alloc(arena, (int64)(res->nheaders + 1) * (int64)sizeof(HttpHeader));
   if (out->headers == 0 || (out->reason.chars == 0 && res->reason.length > 0)) { return HTTP_ERR_NOMEM; }
 
-  var coding: int32 = 0;      // 1 gzip, 2 deflate
+  var coding: int32 = 0;
   if (decode && io->blen > 0) {
     match (http_header(&res->headers[0], res->nheaders, "content-encoding")) {
       case Some(v): {
@@ -355,7 +343,6 @@ fn hc_idempotent(verb: string) -> bool {
   return verb == "GET" || verb == "HEAD" || verb == "PUT" || verb == "DELETE" || verb == "OPTIONS" || verb == "TRACE";
 }
 
-// scheme://host:port in lower case: what a kept connection is filed under.
 fn hc_key(arena: Arena*, u: HttpUrl*) -> string {
   var sb: StrBuf* = strbuf_new(arena, 64);
   if (sb == 0) { return ""; }
@@ -382,7 +369,6 @@ fn hc_text(arena: Arena*, a: string, b: string) -> string {
   return strbuf_finish_string(sb);
 }
 
-// Opens a connection for u, plain or TLS.
 fn hc_dial(c: FetchClient*, arena: Arena*, u: HttpUrl*, key: string, deadline: int64, out: FetchConn**) -> int64 {
   var left: int64 = hc_left(deadline);
   if (deadline >= 0 && left == 0) { return HTTP_ERR_TIMEOUT; }
@@ -404,7 +390,6 @@ fn hc_dial(c: FetchClient*, arena: Arena*, u: HttpUrl*, key: string, deadline: i
   return 0;
 }
 
-// One request and its response. Cookies go in and come out here.
 fn hc_hop(c: FetchClient*, arena: Arena*, verb: string, u: HttpUrl*, headers: HttpHeader*, nheaders: int32, body: string, deadline: int64, out: FetchReply*) -> int64 {
   var has_host: bool = false;
   var has_cookie: bool = false;
@@ -555,8 +540,6 @@ fn hc_err(c: FetchClient*, arena: Arena*, code: int64) -> string {
   return fetch_client_error_text(code);
 }
 
-// A blocking request with redirects, cookies and decoding; see docs/client.md.
-// The reply is allocated in arena.
 export fn fetch_client_request(c: FetchClient*, arena: Arena*, verb: string, url: string, headers: HttpHeader*, nheaders: int32, body: string) -> Result<FetchReply*, string> {
   c->detail = "";
   for i in 0..nheaders {
@@ -615,7 +598,6 @@ export fn fetch_client_request(c: FetchClient*, arena: Arena*, verb: string, url
   return Err("unreachable");
 }
 
-// GET url.
 export fn fetch_client_get(c: FetchClient*, arena: Arena*, url: string) -> Result<FetchReply*, string> {
   return fetch_client_request(c, arena, "GET", url, (HttpHeader*)0, 0, "");
 }

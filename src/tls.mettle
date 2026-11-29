@@ -1,9 +1,4 @@
-// https for the client, over mtls. A TLS connection is an FetchStream whose
-// context is an MtlsStream.
-//
-// The first https request builds the TLS config, so set roots and insecure
-// before it. Certificates are checked against the roots, and the host name
-// from the URL is the name checked and the SNI sent. ALPN offers http/1.1.
+// Https for the client, over mtls.
 
 import "std/core";
 import "std/mem";
@@ -17,8 +12,8 @@ import "fetch/pool";
 import "fetch/error";
 
 export struct FetchTlsConfig {
-  roots: MtlsRoots*;      // trust anchors; 0 uses the system's
-  insecure: int32;        // 1 skips every certificate check: for tests only
+  roots: MtlsRoots*;
+  insecure: int32;
   ready: int32;
   sys_loaded: int32;
   sys: MtlsRoots;
@@ -80,8 +75,6 @@ fn ht_text(arena: Arena*, a: string, b: string) -> string {
   return strbuf_finish_string(sb);
 }
 
-// Connects to host:port and runs the TLS handshake. On failure returns an
-// HTTP error code and puts the reason in *detail. timeout_ms is -1 for no limit.
 export fn fetch_tls_dial(t: FetchTlsConfig*, arena: Arena*, host: string, port: int32, timeout_ms: int64, key: string, out: FetchConn**, detail: string*) -> int64 {
   ht_prepare(t);
   var fd: int64 = -1;

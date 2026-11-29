@@ -1,5 +1,5 @@
-// https to a server that does not speak TLS. This is the error path only; a
-// real TLS server is in https_test.
+// Https to a server that does not speak TLS.
+
 import "fetch/fetch";
 import "server";
 import "tutil";
@@ -29,7 +29,6 @@ fn main() -> int32 {
   t_ok("handshake fails: " + e, str_starts_with(e, "TLS handshake failed") == 1);
   t_eq("nothing kept", (int64)fetch_pool_count(&c.pool), 0);
 
-  // http to the same server still works
   var r: Result<FetchReply*, string> = fetch_client_get(&c, a, srv_url(a, "/"));
   t_str("http works", err_of(r), "");
 

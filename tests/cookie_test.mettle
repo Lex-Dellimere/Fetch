@@ -1,5 +1,5 @@
-// The cookie jar: Set-Cookie parsing, domain and path matching, expiry and
-// the Cookie header.
+// The cookie jar.
+
 import "fetch/cookie";
 import "std/arena";
 import "tutil";
@@ -9,7 +9,6 @@ const NOW: int64 = 1700000000;
 fn parse(line: string, host: string, path: string, secure: bool, c: FetchCookie*) -> int32 {
   var a: Arena* = arena_init((int64)0);
   var rc: int32 = fetch_cookie_parse(a, line, host, path, secure, NOW, c);
-  // the strings live in the arena, so the caller reads them before it is gone
   return rc;
 }
 
@@ -24,7 +23,6 @@ fn header(j: FetchCookieJar*, host: string, path: string, secure: bool) -> strin
 fn main() -> int32 {
   var c: FetchCookie;
 
-  // attributes
   var rc: int32 = parse("sid=abc123; Path=/app; Domain=.Example.COM; Secure; HttpOnly; SameSite=Lax; Max-Age=60", "www.example.com", "/app/x", true, &c);
   t_eq("parse rc", (int64)rc, 0);
   t_str("name", c.name, "sid");
@@ -44,7 +42,6 @@ fn main() -> int32 {
   rc = parse("a=b; Path=relative", "h.com", "/x/y", false, &c);
   t_str("bad Path attribute", c.path, "/x");
 
-  // Max-Age beats Expires, and both forms of Expires
   rc = parse("a=b; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Max-Age=100", "h.com", "/", false, &c);
   t_ok("max-age first", c.persistent == 1 && c.expires == NOW + 100);
   rc = parse("a=b; Expires=Wed, 09 Jun 2021 10:18:14 GMT", "h.com", "/", false, &c);
@@ -67,7 +64,6 @@ fn main() -> int32 {
   t_ok("date no time", !fetch_cookie_parse_date("Wed, 09 Jun 2021", &t));
   t_ok("date bad hour", !fetch_cookie_parse_date("09 Jun 2021 25:00:00", &t));
 
-  // refused
   t_eq("no equals", (int64)parse("justaname", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
   t_eq("empty name", (int64)parse("=v", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
   t_eq("control byte", (int64)parse("a=b\rc", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
@@ -92,7 +88,6 @@ fn main() -> int32 {
   for i in 0..7 { huge = huge + huge; }
   t_eq("too big", (int64)parse(huge, "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SIZE);
 
-  // matching
   var j: FetchCookieJar;
   fetch_cookie_jar_init(&j);
   j.now = NOW;
@@ -112,7 +107,6 @@ fn main() -> int32 {
   t_str("path equal", header(&j, "example.com", "/a", false), "mid=4; host=1; dom=2");
   t_str("path /a/b but request /a/", header(&j, "example.com", "/a/", false), "mid=4; host=1; dom=2");
 
-  // replace, delete and expire
   fetch_cookie_jar_set(&j, "host=new", "example.com", "/", false);
   t_eq("replace keeps count", (int64)fetch_cookie_jar_count(&j), 5);
   t_str("replaced value", header(&j, "example.com", "/", false), "host=new; dom=2");
@@ -132,7 +126,6 @@ fn main() -> int32 {
   t_ok("find", fetch_cookie_jar_find(&j, "dom", "example.com", "/") != (FetchCookie*)0);
   t_ok("find miss", fetch_cookie_jar_find(&j, "dom", "example.org", "/") == (FetchCookie*)0);
 
-  // same name, different path or domain: separate cookies
   fetch_cookie_jar_clear(&j);
   fetch_cookie_jar_set(&j, "n=1", "a.example.com", "/", false);
   fetch_cookie_jar_set(&j, "n=2; Domain=example.com", "a.example.com", "/", false);
@@ -140,7 +133,6 @@ fn main() -> int32 {
   t_eq("three cookies named n", (int64)fetch_cookie_jar_count(&j), 3);
   t_str("order", header(&j, "a.example.com", "/p/q", false), "n=3; n=1; n=2");
 
-  // limits
   fetch_cookie_jar_clear(&j);
   j.max_per_domain = 3;
   for i in 0..6 {

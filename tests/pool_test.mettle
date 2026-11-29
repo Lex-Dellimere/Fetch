@@ -1,5 +1,5 @@
-// The idle connection pool with real sockets: order, caps, timeout and
-// connections the peer has closed.
+// The idle connection pool with real sockets.
+
 import "fetch/pool";
 import "fetch/stream";
 import "std/socket";
@@ -40,7 +40,6 @@ fn main() -> int32 {
   fetch_pool_init(&p);
   t_ok("defaults", p.max_idle_per_host > 0 && p.max_idle_total >= p.max_idle_per_host && p.idle_timeout_ms > 0);
 
-  // newest first
   p.max_idle_per_host = 2;
   fetch_pool_put(&p, dial("http://a:80", 1));
   fetch_pool_put(&p, dial("http://a:80", 2));
@@ -55,7 +54,6 @@ fn main() -> int32 {
   t_ok("empty", fetch_pool_take(&p, "http://a:80") == (FetchConn*)0);
   t_eq("count", (int64)fetch_pool_count(&p), 0);
 
-  // keys are separate
   fetch_pool_put(&p, dial("http://a:80", 1));
   fetch_pool_put(&p, dial("https://a:443", 2));
   fetch_pool_put(&p, dial("http://a:8080", 3));
@@ -64,7 +62,6 @@ fn main() -> int32 {
   t_ok("scheme and port", c != (FetchConn*)0 && c->uses == 2);
   fetch_conn_close(c);
 
-  // total cap drops the oldest overall
   fetch_pool_close_all(&p);
   p.max_idle_total = 3;
   fetch_pool_put(&p, dial("http://a:1", 1));
@@ -75,7 +72,6 @@ fn main() -> int32 {
   t_eq("oldest is gone", (int64)fetch_pool_count_key(&p, "http://a:1"), 0);
   t_eq("newest stays", (int64)fetch_pool_count_key(&p, "http://d:1"), 1);
 
-  // idle timeout
   fetch_pool_close_all(&p);
   p.idle_timeout_ms = 60;
   fetch_pool_put(&p, dial("http://a:1", 1));
@@ -88,7 +84,6 @@ fn main() -> int32 {
   t_ok("take prunes", fetch_pool_take(&p, "http://a:1") == (FetchConn*)0);
   t_eq("none left", (int64)fetch_pool_count(&p), 0);
 
-  // a connection the peer closed is not handed out
   p.idle_timeout_ms = 30000;
   listen_again();
   var live: FetchConn* = dial("http://z:1", 1);
@@ -107,7 +102,6 @@ fn main() -> int32 {
   fetch_conn_close(c);
   sock_close(s2);
 
-  // setting the caps to 0 keeps nothing
   p.max_idle_per_host = 0;
   fetch_pool_put(&p, dial("http://a:1", 1));
   t_eq("keeps nothing", (int64)fetch_pool_count(&p), 0);

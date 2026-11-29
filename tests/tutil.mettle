@@ -1,4 +1,5 @@
 // Check helpers shared by the test programs.
+
 import "std/io";
 
 var g_checks: int32 = 0;
@@ -28,7 +29,6 @@ export fn t_str(name: string, got: string, want: string) {
   }
 }
 
-// Prints the summary and returns the exit code.
 export fn t_done(name: string) -> int32 {
   println("{name}: {g_checks - g_fails}/{g_checks} checks passed");
   if (g_fails != 0) { return 1; }

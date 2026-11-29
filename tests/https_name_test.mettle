@@ -1,4 +1,5 @@
 // A certificate for another name is refused, even when the CA is trusted.
+
 import "fetch/fetch";
 import "mtls/mtls";
 import "server";
@@ -40,7 +41,6 @@ fn main() -> int32 {
   t_ok("name mismatch: " + e, str_starts_with(e, "certificate refused: ") == 1);
   t_eq("nothing kept", (int64)fetch_pool_count(&c.pool), 0);
 
-  // with the checks off the same server answers
   var d: FetchClient;
   fetch_client_init(&d);
   d.tls.insecure = 1;

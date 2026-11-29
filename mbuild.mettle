@@ -1,7 +1,5 @@
-// mbuild.mettle: the project file for fetch. `mbuild help` lists its commands.
-//
-// Layout: src/fetch.mettle is the facade; each feature sits in its own file in src/.
-// Tests: tests/<name>_test.mettle, run with `mbuild test` and `mbuild test -r`.
+// mbuild.mettle: the project file for fetch.
+
 import "mbuild/api";
 
 fn project() {

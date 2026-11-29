@@ -1,5 +1,5 @@
-// Redirects through the client: each status, the method and body rules,
-// credentials across hosts, relative targets, loops and limits.
+// Redirects through the client.
+
 import "fetch/fetch";
 import "server";
 import "tutil";
@@ -83,7 +83,6 @@ fn main() -> int32 {
   var c: FetchClient;
   fetch_client_init(&c);
 
-  // the status codes
   var r: FetchReply* = reply_of(fetch_client_get(&c, a, srv_url(a, "/r301")));
   t_ok("301 GET", r != (FetchReply*)0 && r->status == 200 && r->body == "GET " && r->redirects == 1);
   t_str("final url", r->url, srv_url(a, "/final"));
@@ -102,7 +101,6 @@ fn main() -> int32 {
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/nolocation")));
   t_ok("no Location", r != (FetchReply*)0 && r->status == 302 && r->body == "stay");
 
-  // method and body
   var hdr: HttpHeader[2];
   hdr[0].name = "Content-Type";
   hdr[0].value = "text/plain";
@@ -135,7 +133,6 @@ fn main() -> int32 {
   r = reply_of(fetch_client_request(&c, a, "DELETE", srv_url(a, "/r302"), (HttpHeader*)0, 0, ""));
   t_ok("302 DELETE keeps the method", r != (FetchReply*)0 && r->body == "DELETE ");
 
-  // Location forms
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/query")));
   t_ok("query kept, fragment dropped", r != (FetchReply*)0 && r->url == srv_url(a, "/final?q=1"));
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/relative")));
@@ -145,7 +142,6 @@ fn main() -> int32 {
   t_str("ftp target", err_of(fetch_client_get(&c, a, srv_url(a, "/ftp"))), "bad redirect location");
   t_str("empty target", err_of(fetch_client_get(&c, a, srv_url(a, "/empty"))), "bad redirect location");
 
-  // limits
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/chain/0")));
   t_ok("chain of five", r != (FetchReply*)0 && r->body == "end of chain" && r->redirects == 5);
   c.max_redirects = 4;
@@ -160,7 +156,6 @@ fn main() -> int32 {
   t_ok("zero follows none", r != (FetchReply*)0 && r->status == 302 && r->redirects == 0);
   c.max_redirects = 10;
 
-  // credentials go only to the host they were meant for
   var cred: HttpHeader[3];
   cred[0].name = "Authorization";
   cred[0].value = "Bearer secret";
