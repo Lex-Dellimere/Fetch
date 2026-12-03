@@ -1,4 +1,4 @@
-// A byte stream the client reads and writes.
+// a byte stream the client reads and writes
 
 import "std/socket";
 
@@ -23,7 +23,7 @@ fn hs_plain_close(ctx: rawptr) -> int64 {
   return 0;
 }
 
-// Wraps a connected socket. close closes the socket.
+// wraps a connected socket. close closes the socket
 export fn fetch_stream_plain(fd: int64) -> FetchStream {
   var s: FetchStream;
   s.ctx = (rawptr)fd;

@@ -1,4 +1,4 @@
-// The cookie jar.
+// the cookie jar
 
 import "fetch/cookie";
 import "std/arena";
@@ -29,11 +29,18 @@ fn main() -> int32 {
   t_str("value", c.value, "abc123");
   t_str("domain", c.domain, "example.com");
   t_str("path", c.path, "/app");
-  t_ok("flags", c.host_only == 0 && c.secure == 1 && c.http_only == 1 && c.same_site == FETCH_SAMESITE_LAX);
+  t_ok(
+    "flags",
+    c.host_only == 0 && c.secure == 1 && c.http_only == 1 && c.same_site == FETCH_SAMESITE_LAX
+  );
   t_ok("max-age", c.persistent == 1 && c.expires == NOW + 60);
 
   rc = parse("a=b", "Host.Example.com", "/dir/page?q=1", false, &c);
-  t_ok("host-only", rc == 0 && c.host_only == 1 && c.domain == "host.example.com" && c.persistent == 0 && c.secure == 0);
+  t_ok(
+    "host-only",
+    rc == 0 && c.host_only == 1 && c.domain == "host.example.com" && c.persistent == 0 &&
+    c.secure == 0
+  );
   t_str("default path", c.path, "/dir");
   rc = parse("a=b", "h.com", "/page", false, &c);
   t_str("default path at root", c.path, "/");
@@ -64,25 +71,73 @@ fn main() -> int32 {
   t_ok("date no time", !fetch_cookie_parse_date("Wed, 09 Jun 2021", &t));
   t_ok("date bad hour", !fetch_cookie_parse_date("09 Jun 2021 25:00:00", &t));
 
-  t_eq("no equals", (int64)parse("justaname", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
+  t_eq(
+    "no equals",
+    (int64)parse("justaname", "h.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_SYNTAX
+  );
   t_eq("empty name", (int64)parse("=v", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
-  t_eq("control byte", (int64)parse("a=b\rc", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SYNTAX);
-  t_eq("bare TLD", (int64)parse("a=b; Domain=com", "www.example.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
-  t_eq("bare TLD with dot", (int64)parse("a=b; Domain=.com", "www.example.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
-  t_eq("other site", (int64)parse("a=b; Domain=other.com", "www.example.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
-  t_eq("parent of host is not a match for sibling", (int64)parse("a=b; Domain=www.example.com", "example.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
-  t_eq("suffix without dot boundary", (int64)parse("a=b; Domain=ample.com", "example.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
-  t_eq("ip needs the same ip", (int64)parse("a=b; Domain=0.0.1", "127.0.0.1", "/", false, &c), (int64)FETCH_COOKIE_ERR_DOMAIN);
+  t_eq(
+    "control byte",
+    (int64)parse("a=b\rc", "h.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_SYNTAX
+  );
+  t_eq(
+    "bare TLD",
+    (int64)parse("a=b; Domain=com", "www.example.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
+  t_eq(
+    "bare TLD with dot",
+    (int64)parse("a=b; Domain=.com", "www.example.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
+  t_eq(
+    "other site",
+    (int64)parse("a=b; Domain=other.com", "www.example.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
+  t_eq(
+    "parent of host is not a match for sibling",
+    (int64)parse("a=b; Domain=www.example.com", "example.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
+  t_eq(
+    "suffix without dot boundary",
+    (int64)parse("a=b; Domain=ample.com", "example.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
+  t_eq(
+    "ip needs the same ip",
+    (int64)parse("a=b; Domain=0.0.1", "127.0.0.1", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_DOMAIN
+  );
   t_eq("ip same", (int64)parse("a=b; Domain=127.0.0.1", "127.0.0.1", "/", false, &c), 0);
   t_ok("ip same stays host-only", c.host_only == 1);
   rc = parse("a=b; Domain=localhost", "localhost", "/", false, &c);
   t_ok("single label equal to the host", rc == 0 && c.host_only == 1 && c.domain == "localhost");
-  t_eq("secure over plain", (int64)parse("a=b; Secure", "h.com", "/", false, &c), (int64)FETCH_COOKIE_ERR_SECURE);
-  t_eq("secure prefix", (int64)parse("__Secure-a=b", "h.com", "/", true, &c), (int64)FETCH_COOKIE_ERR_SECURE);
+  t_eq(
+    "secure over plain",
+    (int64)parse("a=b; Secure", "h.com", "/", false, &c),
+    (int64)FETCH_COOKIE_ERR_SECURE
+  );
+  t_eq(
+    "secure prefix",
+    (int64)parse("__Secure-a=b", "h.com", "/", true, &c),
+    (int64)FETCH_COOKIE_ERR_SECURE
+  );
   t_eq("secure prefix ok", (int64)parse("__Secure-a=b; Secure", "h.com", "/", true, &c), 0);
   t_eq("host prefix ok", (int64)parse("__Host-a=b; Secure; Path=/", "h.com", "/", true, &c), 0);
-  t_eq("host prefix with domain", (int64)parse("__Host-a=b; Secure; Path=/; Domain=h.com", "h.com", "/", true, &c), (int64)FETCH_COOKIE_ERR_SECURE);
-  t_eq("host prefix needs path", (int64)parse("__Host-a=b; Secure", "h.com", "/", true, &c), (int64)FETCH_COOKIE_ERR_SECURE);
+  t_eq(
+    "host prefix with domain",
+    (int64)parse("__Host-a=b; Secure; Path=/; Domain=h.com", "h.com", "/", true, &c),
+    (int64)FETCH_COOKIE_ERR_SECURE
+  );
+  t_eq(
+    "host prefix needs path",
+    (int64)parse("__Host-a=b; Secure", "h.com", "/", true, &c),
+    (int64)FETCH_COOKIE_ERR_SECURE
+  );
   var big: string = "a=" + "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
   var huge: string = big;
   for i in 0..7 { huge = huge + huge; }
@@ -110,7 +165,11 @@ fn main() -> int32 {
   fetch_cookie_jar_set(&j, "host=new", "example.com", "/", false);
   t_eq("replace keeps count", (int64)fetch_cookie_jar_count(&j), 5);
   t_str("replaced value", header(&j, "example.com", "/", false), "host=new; dom=2");
-  t_eq("delete rc", (int64)fetch_cookie_jar_set(&j, "host=; Max-Age=0", "example.com", "/", false), (int64)FETCH_COOKIE_DELETED);
+  t_eq(
+    "delete rc",
+    (int64)fetch_cookie_jar_set(&j, "host=; Max-Age=0", "example.com", "/", false),
+    (int64)FETCH_COOKIE_DELETED
+  );
   t_eq("delete count", (int64)fetch_cookie_jar_count(&j), 4);
   fetch_cookie_jar_set(&j, "short=1; Max-Age=30", "example.com", "/", false);
   fetch_cookie_jar_set(&j, "dated=1; Expires=Tue, 14 Nov 2023 22:14:30 GMT", "example.com", "/", false);
@@ -122,7 +181,17 @@ fn main() -> int32 {
   t_eq("expired cookie is gone", (int64)fetch_cookie_jar_count(&j), 5);
   j.now = 1700000000 + 86400;
   t_str("date passed", header(&j, "example.com", "/", false), "dom=2");
-  t_eq("a past Expires stores nothing", (int64)fetch_cookie_jar_set(&j, "old=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT", "example.com", "/", false), (int64)FETCH_COOKIE_DELETED);
+  t_eq(
+    "a past Expires stores nothing",
+    (int64)fetch_cookie_jar_set(
+      &j,
+      "old=1; Expires=Wed, 09 Jun 2021 10:18:14 GMT",
+      "example.com",
+      "/",
+      false
+    ),
+    (int64)FETCH_COOKIE_DELETED
+  );
   t_ok("find", fetch_cookie_jar_find(&j, "dom", "example.com", "/") != (FetchCookie*)0);
   t_ok("find miss", fetch_cookie_jar_find(&j, "dom", "example.org", "/") == (FetchCookie*)0);
 

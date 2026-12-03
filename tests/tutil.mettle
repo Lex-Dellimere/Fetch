@@ -1,4 +1,4 @@
-// Check helpers shared by the test programs.
+// check helpers shared by the test programs
 
 import "std/io";
 

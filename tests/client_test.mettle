@@ -1,4 +1,4 @@
-// The client against a loopback server.
+// the client against a loopback server
 
 import "fetch/fetch";
 import "server";
@@ -91,7 +91,10 @@ fn main() -> int32 {
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/chunked")));
   t_ok("chunked", r != (FetchReply*)0 && r->body == "hello world" && r->reused == 1);
   r = reply_of(fetch_client_request(&c, a, "HEAD", srv_url(a, "/head"), (HttpHeader*)0, 0, ""));
-  t_ok("head has no body", r != (FetchReply*)0 && r->status == 200 && r->body.length == 0 && r->reused == 1);
+  t_ok(
+    "head has no body",
+    r != (FetchReply*)0 && r->status == 200 && r->body.length == 0 && r->reused == 1
+  );
   t_eq("still one accept", (int64)srv_accepts(), 1);
 
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/bye")));
@@ -101,7 +104,7 @@ fn main() -> int32 {
   t_ok("after bye", r != (FetchReply*)0 && r->reused == 0);
   t_eq("two accepts", (int64)srv_accepts(), 2);
 
-  // a body that runs until close cannot be reused.
+  // a body that runs until close cannot be reused
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/until-close")));
   t_ok("until close", r != (FetchReply*)0 && r->body == "streamed");
   t_eq("until close not kept", (int64)fetch_pool_count(&c.pool), 0);
@@ -124,10 +127,11 @@ fn main() -> int32 {
   t_eq("one retry", c.retries - retries0, 1);
   t_eq("retry opened one connection", (int64)(srv_accepts() - accepts0), 1);
 
-  // a POST is never sent again.
+  // a POST is never sent again
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/hello")));
   retries0 = c.retries;
-  var e: string = err_of(fetch_client_request(&c, a, "POST", srv_url(a, "/flaky"), (HttpHeader*)0, 0, "data"));
+  var e: string =
+      err_of(fetch_client_request(&c, a, "POST", srv_url(a, "/flaky"), (HttpHeader*)0, 0, "data"));
   t_str("post not retried", e, "connection closed early");
   t_eq("no retry for POST", c.retries - retries0, 0);
 
@@ -174,17 +178,32 @@ fn main() -> int32 {
 
   hh[0].name = "Connection";
   hh[0].value = "close";
-  t_ok("reserved header", err_of(fetch_client_request(&c, a, "GET", srv_url(a, "/hello"), &hh[0], 1, "")) != "");
+  t_ok(
+    "reserved header",
+    err_of(fetch_client_request(&c, a, "GET", srv_url(a, "/hello"), &hh[0], 1, "")) != ""
+  );
   hh[0].name = "X";
   hh[0].value = "a\r\nInjected: 1";
-  t_str("header injection", err_of(fetch_client_request(&c, a, "GET", srv_url(a, "/hello"), &hh[0], 1, "")), "bad header value");
-  t_str("bad method", err_of(fetch_client_request(&c, a, "GE T", srv_url(a, "/hello"), (HttpHeader*)0, 0, "")), "bad method");
+  t_str(
+    "header injection",
+    err_of(fetch_client_request(&c, a, "GET", srv_url(a, "/hello"), &hh[0], 1, "")),
+    "bad header value"
+  );
+  t_str(
+    "bad method",
+    err_of(fetch_client_request(&c, a, "GE T", srv_url(a, "/hello"), (HttpHeader*)0, 0, "")),
+    "bad method"
+  );
   t_str("bad url", err_of(fetch_client_get(&c, a, "http://127.0.0.1/a b")), "bad URL");
   t_str("scheme", err_of(fetch_client_get(&c, a, "ws://127.0.0.1/")), "not an http URL");
 
   fetch_client_init(&d);
   d.max_body = 1000;
-  t_str("body over the limit", err_of(fetch_client_get(&d, a, srv_url(a, "/big"))), "body too large");
+  t_str(
+    "body over the limit",
+    err_of(fetch_client_get(&d, a, srv_url(a, "/big"))),
+    "body too large"
+  );
   d.max_body = 100000;
   r = reply_of(fetch_client_get(&d, a, srv_url(a, "/big")));
   t_ok("body under the limit", r != (FetchReply*)0 && r->body.length == 5120);

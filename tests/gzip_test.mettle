@@ -1,4 +1,4 @@
-// Gzip and deflate bodies from a loopback server, packed with Press.
+// gzip and deflate bodies from a loopback server, packed with Press
 
 import "fetch/fetch";
 import "press/press";
@@ -112,17 +112,29 @@ fn main() -> int32 {
   var r: FetchReply* = reply_of(fetch_client_get(&c, a, srv_url(a, "/gzip")));
   t_ok("gzip", r != (FetchReply*)0 && r->body == TEXT);
   t_str("asked for it", srv_log_header(n0, "Accept-Encoding"), "gzip, deflate");
-  t_ok("headers describe the decoded body", http_header_find(r->headers, r->nheaders, "content-encoding", 0) < 0 && http_header_find(r->headers, r->nheaders, "content-length", 0) < 0);
+  t_ok(
+    "headers describe the decoded body",
+    http_header_find(r->headers, r->nheaders, "content-encoding", 0) < 0 &&
+    http_header_find(r->headers, r->nheaders, "content-length", 0) < 0
+  );
   t_str("x-gzip", body_of(fetch_client_get(&c, a, srv_url(a, "/xgzip"))), TEXT);
   t_str("deflate with zlib framing", body_of(fetch_client_get(&c, a, srv_url(a, "/zlib"))), TEXT);
   t_str("deflate without framing", body_of(fetch_client_get(&c, a, srv_url(a, "/raw"))), TEXT);
   t_str("chunked gzip", body_of(fetch_client_get(&c, a, srv_url(a, "/chunked"))), TEXT);
   t_str("identity", body_of(fetch_client_get(&c, a, srv_url(a, "/identity"))), TEXT);
   t_str("not encoded", body_of(fetch_client_get(&c, a, srv_url(a, "/plain"))), TEXT);
-  t_str("unknown coding is left alone", body_of(fetch_client_get(&c, a, srv_url(a, "/br"))), "brotli bytes");
+  t_str(
+    "unknown coding is left alone",
+    body_of(fetch_client_get(&c, a, srv_url(a, "/br"))),
+    "brotli bytes"
+  );
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/empty")));
   t_ok("empty body", r != (FetchReply*)0 && r->status == 204 && r->body.length == 0);
-  t_str("bad data", body_of(fetch_client_get(&c, a, srv_url(a, "/junk"))), "ERR:bad gzip or deflate data");
+  t_str(
+    "bad data",
+    body_of(fetch_client_get(&c, a, srv_url(a, "/junk"))),
+    "ERR:bad gzip or deflate data"
+  );
 
   c.max_body = 65536;
   t_str("bomb", body_of(fetch_client_get(&c, a, srv_url(a, "/bomb"))), "ERR:body too large");
@@ -135,9 +147,15 @@ fn main() -> int32 {
   c.decompress = 0;
   n0 = srv_requests();
   r = reply_of(fetch_client_get(&c, a, srv_url(a, "/gzip")));
-  t_ok("raw gzip bytes", r != (FetchReply*)0 && r->body.length == (uint64)g_gzip.len && r->body != TEXT);
+  t_ok(
+    "raw gzip bytes",
+    r != (FetchReply*)0 && r->body.length == (uint64)g_gzip.len && r->body != TEXT
+  );
   t_str("no Accept-Encoding", srv_log_header(n0, "Accept-Encoding"), "");
-  t_ok("Content-Encoding kept", r != (FetchReply*)0 && http_header_find(r->headers, r->nheaders, "content-encoding", 0) >= 0);
+  t_ok(
+    "Content-Encoding kept",
+    r != (FetchReply*)0 && http_header_find(r->headers, r->nheaders, "content-encoding", 0) >= 0
+  );
   c.decompress = 1;
 
   var own: HttpHeader[1];

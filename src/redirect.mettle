@@ -1,4 +1,4 @@
-// Redirect rules.
+// redirect rules
 
 import "std/core";
 import "std/arena";
@@ -42,15 +42,39 @@ export fn fetch_url_same_host(a: HttpUrl*, b: HttpUrl*) -> bool {
   return a->port == b->port && rd_ieq(a->host, b->host);
 }
 
-// Copies the headers into out (room for n) without the ones that must not follow a
-// redirect. drop_auth removes Authorization, Cookie and Proxy-Authorization.
-export fn fetch_redirect_headers(h: HttpHeader*, n: int32, out: HttpHeader*, drop_auth: bool, drop_body: bool) -> int32 {
+// copies the headers into out (room for n) without the ones that must not follow a
+// redirect. drop_auth removes Authorization, Cookie and Proxy-Authorization
+export fn fetch_redirect_headers(
+  h: HttpHeader*,
+  n: int32,
+  out: HttpHeader*,
+  drop_auth: bool,
+  drop_body: bool
+) -> int32 {
   var kept: int32 = 0;
   var i: int32 = 0;
   while (i < n) {
     var skip: bool = false;
-    if (drop_auth && (rd_ieq(h[i].name, "authorization") || rd_ieq(h[i].name, "cookie") || rd_ieq(h[i].name, "proxy-authorization"))) { skip = true; }
-    if (drop_body && (rd_ieq(h[i].name, "content-type") || rd_ieq(h[i].name, "content-encoding") || rd_ieq(h[i].name, "content-language"))) { skip = true; }
+    if (
+      drop_auth &&
+      (
+        rd_ieq(h[i].name, "authorization") ||
+        rd_ieq(h[i].name, "cookie") ||
+        rd_ieq(h[i].name, "proxy-authorization")
+      )
+    ) {
+      skip = true;
+    }
+    if (
+      drop_body &&
+      (
+        rd_ieq(h[i].name, "content-type") ||
+        rd_ieq(h[i].name, "content-encoding") ||
+        rd_ieq(h[i].name, "content-language")
+      )
+    ) {
+      skip = true;
+    }
     if (!skip) {
       out[kept] = h[i];
       kept = kept + 1;
@@ -71,7 +95,7 @@ fn rd_at(s: string, i: int64, lit: string) -> bool {
   return true;
 }
 
-// RFC 3986 5.2.4. out holds at least path.length + 1 bytes.
+// RFC 3986 5.2.4. out holds at least path.length + 1 bytes
 fn rd_remove_dots(path: string, out: uint8*) -> int64 {
   var n: int64 = (int64)path.length;
   var i: int64 = 0;
@@ -121,7 +145,9 @@ fn rd_has_scheme(s: string) -> bool {
     var c: int32 = (int32)s.chars[i];
     var letter: bool = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
     if (c == 58) { return i > 0; }
-    if (!letter && !(i > 0 && ((c >= 48 && c <= 57) || c == 43 || c == 45 || c == 46))) { return false; }
+    if (!letter && !(i > 0 && ((c >= 48 && c <= 57) || c == 43 || c == 45 || c == 46))) {
+      return false;
+    }
     i = i + 1;
   }
   return false;
@@ -144,13 +170,15 @@ fn rd_origin(sb: StrBuf*, u: HttpUrl*) {
   }
 }
 
-// Resolves a Location value against the URL that was requested (RFC 3986 5.2) and appends
-// the absolute URL to sb.
+// resolves a Location value against the requested URL (RFC 3986 5.2)
+// and appends the absolute URL to sb
 export fn fetch_url_resolve(arena: Arena*, base: HttpUrl*, location: string, sb: StrBuf*) -> int64 {
   var a: int64 = 0;
   var b: int64 = (int64)location.length;
   while (a < b && ((int32)location.chars[a] == 32 || (int32)location.chars[a] == 9)) { a = a + 1; }
-  while (b > a && ((int32)location.chars[b - 1] == 32 || (int32)location.chars[b - 1] == 9)) { b = b - 1; }
+  while (b > a && ((int32)location.chars[b - 1] == 32 || (int32)location.chars[b - 1] == 9)) {
+    b = b - 1;
+  }
   var loc: string;
   loc.chars = location.chars + a;
   loc.length = (uint64)(b - a);
@@ -160,7 +188,10 @@ export fn fetch_url_resolve(arena: Arena*, base: HttpUrl*, location: string, sb:
   if (loc.length == 0) { return HTTP_ERR_URL; }
 
   if (rd_has_scheme(loc)) {
-    if (!rd_at(loc, 0, "http://") && !rd_at(loc, 0, "https://") && !rd_at(loc, 0, "HTTP://") && !rd_at(loc, 0, "HTTPS://")) { return HTTP_ERR_URL; }
+    if (!rd_at(loc, 0, "http://") && !rd_at(loc, 0, "https://") && !rd_at(loc, 0, "HTTP://") &&
+        !rd_at(loc, 0, "HTTPS://")) {
+      return HTTP_ERR_URL;
+    }
     strbuf_append_string(sb, loc);
     return 0;
   }

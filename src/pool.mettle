@@ -1,4 +1,4 @@
-// Idle keep-alive connections, kept per key (scheme, host and port).
+// idle keep-alive connections, kept per key (scheme, host and port)
 
 import "std/mem";
 import "std/socket";
@@ -46,7 +46,7 @@ export fn fetch_conn_new(s: FetchStream, key: string) -> FetchConn* {
   return c;
 }
 
-// Closes the stream and frees the connection.
+// closes the stream and frees the connection
 export fn fetch_conn_close(c: FetchConn*) {
   fetch_stream_close(&c->stream);
   free(c->key.chars);
@@ -85,7 +85,7 @@ fn pl_count_key(p: FetchPool*, key: string) -> int32 {
   return n;
 }
 
-// Closes the connections idle for longer than the timeout.
+// closes the connections idle for longer than the timeout
 export fn fetch_pool_prune(p: FetchPool*) {
   var now: int64 = net_now_ms();
   var q: FetchConn* = p->head;
@@ -99,8 +99,7 @@ export fn fetch_pool_prune(p: FetchPool*) {
   }
 }
 
-// An idle connection for key, newest first, or 0. One the server has closed or written to
-// since is dropped.
+// an idle connection for key, newest first, or 0. drops one the server closed or wrote to
 export fn fetch_pool_take(p: FetchPool*, key: string) -> FetchConn* {
   fetch_pool_prune(p);
   var q: FetchConn* = p->head;

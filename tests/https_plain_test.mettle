@@ -1,4 +1,4 @@
-// Https to a server that does not speak TLS.
+// https to a server that does not speak TLS
 
 import "fetch/fetch";
 import "server";

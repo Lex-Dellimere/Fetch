@@ -18,7 +18,7 @@ fetch_client_free(&c);
 | `timeout_ms` | 30000 | The most one request may take, redirects included. 0 means no limit. |
 | `max_body` | 64 MiB | The most body bytes taken. It applies to the bytes on the wire and again to the decoded bytes. |
 | `max_redirects` | 10 | How many redirects to follow. 0 follows none. |
-| `allow_downgrade` | 0 | 1 lets a redirect go from https to http. |
+| `allow_downgrade` | 0 | 1 allows a redirect from https to http. |
 | `decompress` | 1 | 1 asks for gzip and deflate and decodes them. |
 | `keep_alive` | 1 | 1 keeps connections for reuse. |
 | `jar` | none | An `FetchCookieJar*`. When set, cookies are stored and sent. |
@@ -88,7 +88,7 @@ With `decompress` on, the request carries `Accept-Encoding: gzip, deflate` and a
 | `c.tls` field | Default | Meaning |
 |---|---|---|
 | `roots` | system | An `MtlsRoots*` to trust instead of the system's store. |
-| `insecure` | 0 | 1 turns every certificate check off. For tests only. |
+| `insecure` | 0 | 1 turns every certificate check off. Use it in tests only. |
 
 Set both before the first https request.
 

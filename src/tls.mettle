@@ -1,4 +1,4 @@
-// Https for the client, over mtls.
+// https for the client, over mtls
 
 import "std/core";
 import "std/mem";
@@ -75,7 +75,16 @@ fn ht_text(arena: Arena*, a: string, b: string) -> string {
   return strbuf_finish_string(sb);
 }
 
-export fn fetch_tls_dial(t: FetchTlsConfig*, arena: Arena*, host: string, port: int32, timeout_ms: int64, key: string, out: FetchConn**, detail: string*) -> int64 {
+export fn fetch_tls_dial(
+  t: FetchTlsConfig*,
+  arena: Arena*,
+  host: string,
+  port: int32,
+  timeout_ms: int64,
+  key: string,
+  out: FetchConn**,
+  detail: string*
+) -> int64 {
   ht_prepare(t);
   var fd: int64 = -1;
   match (tcp_connect(host, port, timeout_ms)) {

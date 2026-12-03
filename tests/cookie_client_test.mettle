@@ -1,4 +1,4 @@
-// The client with a cookie jar.
+// the client with a cookie jar
 
 import "fetch/fetch";
 import "server";
@@ -58,7 +58,15 @@ fn main() -> int32 {
   var own: HttpHeader[1];
   own[0].name = "Cookie";
   own[0].value = "mine=1";
-  var r: Result<FetchReply*, string> = fetch_client_request(&c, a, "GET", srv_url(a, "/echo"), &own[0], 1, "");
+  var r: Result<FetchReply*, string> = fetch_client_request(
+    &c,
+    a,
+    "GET",
+    srv_url(a, "/echo"),
+    &own[0],
+    1,
+    ""
+  );
   t_str("own Cookie header", body_of(r), "mine=1");
 
   fetch_client_get(&c, a, srv_url(a, "/clear"));

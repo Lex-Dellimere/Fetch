@@ -1,4 +1,4 @@
-// A cookie jar (RFC 6265).
+// a cookie jar (RFC 6265)
 
 import "std/core";
 import "std/arena";
@@ -131,7 +131,7 @@ fn ck_is_ip(host: string) -> bool {
   return true;
 }
 
-// RFC 6265 5.1.3.
+// RFC 6265 5.1.3
 fn ck_domain_match(host: string, dom: string) -> bool {
   if (host == dom) { return true; }
   if (ck_is_ip(host)) { return false; }
@@ -142,7 +142,7 @@ fn ck_domain_match(host: string, dom: string) -> bool {
   return ck_view(host.chars, hn - dn, dn) == dom;
 }
 
-// RFC 6265 5.1.4.
+// RFC 6265 5.1.4
 fn ck_path_match(req: string, cpath: string) -> bool {
   if (req == cpath) { return true; }
   var cn: int64 = (int64)cpath.length;
@@ -158,7 +158,7 @@ fn ck_no_query(path: string) -> string {
   return ck_view(path.chars, 0, q);
 }
 
-// RFC 6265 5.1.4: the request path up to its last slash.
+// RFC 6265 5.1.4: the request path up to its last slash
 fn ck_default_path(path: string) -> string {
   var p: string = ck_no_query(path);
   if (p.length == 0 || (int32)p.chars[0] != 47) { return "/"; }
@@ -173,7 +173,8 @@ fn ck_default_path(path: string) -> string {
 }
 
 fn ck_delim(c: int32) -> bool {
-  return c == 9 || (c >= 32 && c <= 47) || (c >= 59 && c <= 64) || (c >= 91 && c <= 96) || (c >= 123 && c <= 126);
+  return c == 9 || (c >= 32 && c <= 47) || (c >= 59 && c <= 64) || (c >= 91 && c <= 96) ||
+    (c >= 123 && c <= 126);
 }
 
 fn ck_digit(c: int32) -> bool {
@@ -240,7 +241,7 @@ fn ck_month(t: string) -> int32 {
   return 0;
 }
 
-// The lenient cookie date of RFC 6265 5.1.1, such as "Wed, 09 Jun 2021 10:18:14 GMT".
+// the lenient cookie date of RFC 6265 5.1.1, such as "Wed, 09 Jun 2021 10:18:14 GMT"
 export fn fetch_cookie_parse_date(s: string, out: int64*) -> bool {
   var n: int64 = (int64)s.length;
   var i: int64 = 0;
@@ -305,7 +306,15 @@ fn ck_host_char(c: int32) -> bool {
   return ck_digit(c) || (c >= 97 && c <= 122) || c == 45 || c == 46 || c == 95;
 }
 
-export fn fetch_cookie_parse(arena: Arena*, line: string, host: string, path: string, secure_req: bool, now: int64, out: FetchCookie*) -> int32 {
+export fn fetch_cookie_parse(
+  arena: Arena*,
+  line: string,
+  host: string,
+  path: string,
+  secure_req: bool,
+  now: int64,
+  out: FetchCookie*
+) -> int32 {
   if (line.length > 8192) { return FETCH_COOKIE_ERR_SIZE; }
   memset(out, 0, (int64)sizeof(FetchCookie));
   var n: int64 = (int64)line.length;
@@ -377,7 +386,8 @@ export fn fetch_cookie_parse(arena: Arena*, line: string, host: string, path: st
   if (has_domain) {
     var d0: int64 = 0;
     if (dom_attr.length > 0 && (int32)dom_attr.chars[0] == 46) { d0 = 1; }
-    var dom: string = ck_copy(arena, ck_view(dom_attr.chars, d0, (int64)dom_attr.length - d0), true);
+    var dom: string =
+        ck_copy(arena, ck_view(dom_attr.chars, d0, (int64)dom_attr.length - d0), true);
     if (dom.chars == 0) { return FETCH_COOKIE_ERR_NOMEM; }
     if (dom.length > 0) {
       var k: int64 = 0;
@@ -405,9 +415,13 @@ export fn fetch_cookie_parse(arena: Arena*, line: string, host: string, path: st
   if (out->path.chars == 0) { return FETCH_COOKIE_ERR_NOMEM; }
 
   if (secure && !secure_req) { return FETCH_COOKIE_ERR_SECURE; }
-  if (ck_starts_ieq(name, "__Secure-") && !(secure && secure_req)) { return FETCH_COOKIE_ERR_SECURE; }
+  if (ck_starts_ieq(name, "__Secure-") && !(secure && secure_req)) {
+    return FETCH_COOKIE_ERR_SECURE;
+  }
   if (ck_starts_ieq(name, "__Host-")) {
-    if (!(secure && secure_req) || out->host_only == 0 || path_attr != "/") { return FETCH_COOKIE_ERR_SECURE; }
+    if (!(secure && secure_req) || out->host_only == 0 || path_attr != "/") {
+      return FETCH_COOKIE_ERR_SECURE;
+    }
   }
 
   out->name = ck_copy(arena, name, false);
@@ -499,7 +513,12 @@ fn ck_find(j: FetchCookieJar*, name: string, dom: string, path: string) -> int32
   return -1;
 }
 
-export fn fetch_cookie_jar_find(j: FetchCookieJar*, name: string, domain: string, path: string) -> FetchCookie* {
+export fn fetch_cookie_jar_find(
+  j: FetchCookieJar*,
+  name: string,
+  domain: string,
+  path: string
+) -> FetchCookie* {
   var at: int32 = ck_find(j, name, domain, path);
   if (at < 0) { return (FetchCookie*)0; }
   return j->items[at];
@@ -510,7 +529,9 @@ fn ck_oldest(j: FetchCookieJar*, dom: string, any: bool) -> int32 {
   var i: int32 = 0;
   while (i < j->count) {
     var c: FetchCookie* = j->items[i];
-    if ((any || c->domain == dom) && (best < 0 || c->created < j->items[best]->created)) { best = i; }
+    if ((any || c->domain == dom) && (best < 0 || c->created < j->items[best]->created)) {
+      best = i;
+    }
     i = i + 1;
   }
   return best;
@@ -556,7 +577,8 @@ export fn fetch_cookie_jar_add(j: FetchCookieJar*, c: FetchCookie*) -> int32 {
   if (j->count == j->cap) {
     var ncap: int32 = j->cap * 2;
     if (ncap < 8) { ncap = 8; }
-    var grown: FetchCookie** = (FetchCookie**)realloc(j->items, (int64)ncap * (int64)sizeof(FetchCookie*));
+    var grown: FetchCookie** =
+        (FetchCookie**)realloc(j->items, (int64)ncap * (int64)sizeof(FetchCookie*));
     if (grown == 0) {
       free(block);
       return FETCH_COOKIE_ERR_NOMEM;
@@ -584,7 +606,13 @@ export fn fetch_cookie_jar_add(j: FetchCookieJar*, c: FetchCookie*) -> int32 {
   return FETCH_COOKIE_OK;
 }
 
-export fn fetch_cookie_jar_set(j: FetchCookieJar*, line: string, host: string, path: string, secure: bool) -> int32 {
+export fn fetch_cookie_jar_set(
+  j: FetchCookieJar*,
+  line: string,
+  host: string,
+  path: string,
+  secure: bool
+) -> int32 {
   var arena: Arena* = arena_init((int64)0);
   if (arena == 0) { return FETCH_COOKIE_ERR_NOMEM; }
   var c: FetchCookie;
@@ -604,10 +632,17 @@ export fn fetch_cookie_matches(c: FetchCookie*, host: string, path: string, secu
   return ck_path_match(ck_no_query(path), c->path);
 }
 
-export fn fetch_cookie_jar_header(j: FetchCookieJar*, arena: Arena*, host: string, path: string, secure: bool) -> string {
+export fn fetch_cookie_jar_header(
+  j: FetchCookieJar*,
+  arena: Arena*,
+  host: string,
+  path: string,
+  secure: bool
+) -> string {
   fetch_cookie_jar_expire(j);
   var h: string = ck_copy(arena, host, true);
-  var pick: FetchCookie** = (FetchCookie**)arena_alloc(arena, ((int64)j->count + 1) * (int64)sizeof(FetchCookie*));
+  var pick: FetchCookie** =
+      (FetchCookie**)arena_alloc(arena, ((int64)j->count + 1) * (int64)sizeof(FetchCookie*));
   if (h.chars == 0 || pick == 0) { return ""; }
   var n: int32 = 0;
   var i: int32 = 0;
@@ -615,7 +650,13 @@ export fn fetch_cookie_jar_header(j: FetchCookieJar*, arena: Arena*, host: strin
     var c: FetchCookie* = j->items[i];
     if (fetch_cookie_matches(c, h, path, secure)) {
       var k: int32 = n;
-      while (k > 0 && (pick[k - 1]->path.length < c->path.length || (pick[k - 1]->path.length == c->path.length && pick[k - 1]->created > c->created))) {
+      while (
+        k > 0 &&
+        (
+          pick[k - 1]->path.length < c->path.length ||
+          (pick[k - 1]->path.length == c->path.length && pick[k - 1]->created > c->created)
+        )
+      ) {
         pick[k] = pick[k - 1];
         k = k - 1;
       }

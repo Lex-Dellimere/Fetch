@@ -1,4 +1,4 @@
-// The facade: import "fetch/fetch" brings in the whole client.
+// the facade: import "fetch/fetch" brings in the whole client
 
 import "fetch/stream";
 import "fetch/pool";

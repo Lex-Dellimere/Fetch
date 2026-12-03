@@ -1,4 +1,4 @@
-// The idle connection pool with real sockets.
+// the idle connection pool with real sockets
 
 import "fetch/pool";
 import "fetch/stream";
@@ -38,7 +38,10 @@ fn main() -> int32 {
 
   var p: FetchPool;
   fetch_pool_init(&p);
-  t_ok("defaults", p.max_idle_per_host > 0 && p.max_idle_total >= p.max_idle_per_host && p.idle_timeout_ms > 0);
+  t_ok(
+    "defaults",
+    p.max_idle_per_host > 0 && p.max_idle_total >= p.max_idle_per_host && p.idle_timeout_ms > 0
+  );
 
   p.max_idle_per_host = 2;
   fetch_pool_put(&p, dial("http://a:80", 1));

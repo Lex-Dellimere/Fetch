@@ -1,4 +1,4 @@
-// An HTTP/1.1 client on top of std/http.
+// an HTTP/1.1 client on top of std/http
 
 import "std/core";
 import "std/arena";
@@ -52,13 +52,13 @@ export fn fetch_client_init(c: FetchClient*) {
   fetch_tls_init(&c->tls);
 }
 
-// Closes the kept connections.
+// closes the kept connections
 export fn fetch_client_free(c: FetchClient*) {
   fetch_pool_close_all(&c->pool);
   fetch_tls_free(&c->tls);
 }
 
-// Closes the kept connections that have been idle for too long.
+// closes the kept connections that have been idle for too long
 export fn fetch_client_prune(c: FetchClient*) {
   fetch_pool_prune(&c->pool);
 }
@@ -102,7 +102,7 @@ fn hc_deadline(timeout_ms: int64) -> int64 {
   return net_now_ms() + timeout_ms;
 }
 
-// Milliseconds left until deadline: -1 for no limit, 0 when it has passed.
+// milliseconds left until deadline: -1 for no limit, 0 when it has passed
 fn hc_left(deadline: int64) -> int64 {
   if (deadline < 0) { return -1; }
   var left: int64 = deadline - net_now_ms();
@@ -163,7 +163,15 @@ fn hc_fill(s: FetchStream*, io: HcIo*, p: uint8*, n: int64, deadline: int64) -> 
   return r;
 }
 
-fn hc_read_response(c: FetchClient*, s: FetchStream*, io: HcIo*, is_head: bool, deadline: int64, res: HttpResponse*, reusable: bool*) -> int64 {
+fn hc_read_response(
+  c: FetchClient*,
+  s: FetchStream*,
+  io: HcIo*,
+  is_head: bool,
+  deadline: int64,
+  res: HttpResponse*,
+  reusable: bool*
+) -> int64 {
   io->rcap = 16384;
   io->rbuf = (uint8*)malloc(io->rcap);
   if (io->rbuf == 0) { return HTTP_ERR_NOMEM; }
@@ -196,7 +204,8 @@ fn hc_read_response(c: FetchClient*, s: FetchStream*, io: HcIo*, is_head: bool, 
 
   var kind: HttpBody = http_response_body_kind(res, is_head);
   if (kind.kind == HTTP_BODY_INVALID) { return kind.length; }
-  *reusable = kind.kind != HTTP_BODY_CLOSE && http_keep_alive(res->minor, &res->headers[0], res->nheaders);
+  *reusable = kind.kind != HTTP_BODY_CLOSE &&
+    http_keep_alive(res->minor, &res->headers[0], res->nheaders);
 
   var left: int64 = io->rlen - head_len;
   io->blen = 0;
@@ -227,7 +236,8 @@ fn hc_read_response(c: FetchClient*, s: FetchStream*, io: HcIo*, is_head: bool, 
     while (!done) {
       if (avail > 0) {
         if (!hc_body_reserve(io, io->blen + avail)) { return HTTP_ERR_NOMEM; }
-        var st: int64 = http_chunk_feed(&d, src, avail, io->body + io->blen, io->bcap - io->blen, &feed);
+        var st: int64 =
+            http_chunk_feed(&d, src, avail, io->body + io->blen, io->bcap - io->blen, &feed);
         if (st < 0) { return st; }
         io->blen = io->blen + feed.produced;
         if (st == HTTP_CHUNK_DONE) {
@@ -287,11 +297,21 @@ fn hc_decode(gzip: bool, src: uint8*, n: int64, max_out: int64, out: PressBuf*) 
   return FETCH_CLIENT_ERR_ENCODING;
 }
 
-fn hc_finish(c: FetchClient*, arena: Arena*, res: HttpResponse*, io: HcIo*, decode: bool, out: FetchReply*) -> int64 {
+fn hc_finish(
+  c: FetchClient*,
+  arena: Arena*,
+  res: HttpResponse*,
+  io: HcIo*,
+  decode: bool,
+  out: FetchReply*
+) -> int64 {
   out->status = res->status;
   out->reason = hc_copy(arena, res->reason);
-  out->headers = (HttpHeader*)arena_alloc(arena, (int64)(res->nheaders + 1) * (int64)sizeof(HttpHeader));
-  if (out->headers == 0 || (out->reason.chars == 0 && res->reason.length > 0)) { return HTTP_ERR_NOMEM; }
+  out->headers =
+      (HttpHeader*)arena_alloc(arena, (int64)(res->nheaders + 1) * (int64)sizeof(HttpHeader));
+  if (out->headers == 0 || (out->reason.chars == 0 && res->reason.length > 0)) {
+    return HTTP_ERR_NOMEM;
+  }
 
   var coding: int32 = 0;
   if (decode && io->blen > 0) {
@@ -306,7 +326,10 @@ fn hc_finish(c: FetchClient*, arena: Arena*, res: HttpResponse*, io: HcIo*, deco
 
   var n: int32 = 0;
   for i in 0..res->nheaders {
-    var drop: bool = coding != 0 && (hc_ieq(res->headers[i].name, "content-encoding") || hc_ieq(res->headers[i].name, "content-length"));
+    var drop: bool = coding != 0 && (
+      hc_ieq(res->headers[i].name, "content-encoding") ||
+      hc_ieq(res->headers[i].name, "content-length")
+    );
     if (!drop) {
       out->headers[n].name = hc_copy(arena, res->headers[i].name);
       out->headers[n].value = hc_copy(arena, res->headers[i].value);
@@ -340,7 +363,8 @@ fn hc_finish(c: FetchClient*, arena: Arena*, res: HttpResponse*, io: HcIo*, deco
 }
 
 fn hc_idempotent(verb: string) -> bool {
-  return verb == "GET" || verb == "HEAD" || verb == "PUT" || verb == "DELETE" || verb == "OPTIONS" || verb == "TRACE";
+  return verb == "GET" || verb == "HEAD" || verb == "PUT" || verb == "DELETE" ||
+    verb == "OPTIONS" || verb == "TRACE";
 }
 
 fn hc_key(arena: Arena*, u: HttpUrl*) -> string {
@@ -369,10 +393,19 @@ fn hc_text(arena: Arena*, a: string, b: string) -> string {
   return strbuf_finish_string(sb);
 }
 
-fn hc_dial(c: FetchClient*, arena: Arena*, u: HttpUrl*, key: string, deadline: int64, out: FetchConn**) -> int64 {
+fn hc_dial(
+  c: FetchClient*,
+  arena: Arena*,
+  u: HttpUrl*,
+  key: string,
+  deadline: int64,
+  out: FetchConn**
+) -> int64 {
   var left: int64 = hc_left(deadline);
   if (deadline >= 0 && left == 0) { return HTTP_ERR_TIMEOUT; }
-  if (u->tls != 0) { return fetch_tls_dial(&c->tls, arena, u->host, u->port, left, key, out, &c->detail); }
+  if (u->tls != 0) {
+    return fetch_tls_dial(&c->tls, arena, u->host, u->port, left, key, out, &c->detail);
+  }
   var fd: int64 = 0;
   match (tcp_connect(u->host, u->port, left)) {
     case Ok(s): { fd = s; }
@@ -390,7 +423,17 @@ fn hc_dial(c: FetchClient*, arena: Arena*, u: HttpUrl*, key: string, deadline: i
   return 0;
 }
 
-fn hc_hop(c: FetchClient*, arena: Arena*, verb: string, u: HttpUrl*, headers: HttpHeader*, nheaders: int32, body: string, deadline: int64, out: FetchReply*) -> int64 {
+fn hc_hop(
+  c: FetchClient*,
+  arena: Arena*,
+  verb: string,
+  u: HttpUrl*,
+  headers: HttpHeader*,
+  nheaders: int32,
+  body: string,
+  deadline: int64,
+  out: FetchReply*
+) -> int64 {
   var has_host: bool = false;
   var has_cookie: bool = false;
   var has_enc: bool = false;
@@ -408,7 +451,8 @@ fn hc_hop(c: FetchClient*, arena: Arena*, verb: string, u: HttpUrl*, headers: Ht
     strbuf_append_string(tb, u->query);
   }
 
-  var all: HttpHeader* = (HttpHeader*)arena_alloc(arena, (int64)(nheaders + 5) * (int64)sizeof(HttpHeader));
+  var all: HttpHeader* =
+      (HttpHeader*)arena_alloc(arena, (int64)(nheaders + 5) * (int64)sizeof(HttpHeader));
   if (all == 0) { return HTTP_ERR_NOMEM; }
   var count: int32 = 0;
   for i in 0..nheaders {
@@ -534,28 +578,47 @@ fn hc_hop(c: FetchClient*, arena: Arena*, verb: string, u: HttpUrl*, headers: Ht
 }
 
 fn hc_err(c: FetchClient*, arena: Arena*, code: int64) -> string {
-  if ((code == HTTP_ERR_CONNECT || code == FETCH_CLIENT_ERR_HANDSHAKE || code == FETCH_CLIENT_ERR_CERT) && c->detail.length > 0) {
+  if (
+    (
+      code == HTTP_ERR_CONNECT ||
+      code == FETCH_CLIENT_ERR_HANDSHAKE ||
+      code == FETCH_CLIENT_ERR_CERT
+    ) &&
+    c->detail.length > 0
+  ) {
     return hc_text(arena, hc_text(arena, fetch_client_error_text(code), ": "), c->detail);
   }
   return fetch_client_error_text(code);
 }
 
-export fn fetch_client_request(c: FetchClient*, arena: Arena*, verb: string, url: string, headers: HttpHeader*, nheaders: int32, body: string) -> Result<FetchReply*, string> {
+export fn fetch_client_request(
+  c: FetchClient*,
+  arena: Arena*,
+  verb: string,
+  url: string,
+  headers: HttpHeader*,
+  nheaders: int32,
+  body: string
+) -> Result<FetchReply*, string> {
   c->detail = "";
   for i in 0..nheaders {
-    if (hc_ieq(headers[i].name, "content-length") || hc_ieq(headers[i].name, "transfer-encoding") || hc_ieq(headers[i].name, "connection")) {
+    if (hc_ieq(headers[i].name, "content-length") || hc_ieq(headers[i].name, "transfer-encoding") ||
+        hc_ieq(headers[i].name, "connection")) {
       return Err("Content-Length, Transfer-Encoding and Connection are set by the client");
     }
   }
   var u: HttpUrl;
   if (http_url_parse(url, &u) != 0) { return Err("bad URL"); }
-  if (!hc_ieq(u.scheme, "http") && !hc_ieq(u.scheme, "https")) { return Err(fetch_client_error_text(FETCH_CLIENT_ERR_SCHEME)); }
+  if (!hc_ieq(u.scheme, "http") && !hc_ieq(u.scheme, "https")) {
+    return Err(fetch_client_error_text(FETCH_CLIENT_ERR_SCHEME));
+  }
 
   var deadline: int64 = hc_deadline(c->timeout_ms);
   var cur: string = url;
   var cverb: string = verb;
   var cbody: string = body;
-  var hdrs: HttpHeader* = (HttpHeader*)arena_alloc(arena, (int64)(nheaders + 1) * (int64)sizeof(HttpHeader));
+  var hdrs: HttpHeader* =
+      (HttpHeader*)arena_alloc(arena, (int64)(nheaders + 1) * (int64)sizeof(HttpHeader));
   if (hdrs == 0) { return Err(http_error_text(HTTP_ERR_NOMEM)); }
   var nh: int32 = nheaders;
   for i in 0..nheaders { hdrs[i] = headers[i]; }
@@ -574,18 +637,27 @@ export fn fetch_client_request(c: FetchClient*, arena: Arena*, verb: string, url
       case Some(v): { loc = v; }
       case None: { return Ok(reply); }
     }
-    if (redirects >= c->max_redirects) { return Err(fetch_client_error_text(FETCH_CLIENT_ERR_REDIRECTS)); }
+    if (redirects >= c->max_redirects) {
+      return Err(fetch_client_error_text(FETCH_CLIENT_ERR_REDIRECTS));
+    }
 
     var sb: StrBuf* = strbuf_new(arena, 128);
     if (sb == 0) { return Err(http_error_text(HTTP_ERR_NOMEM)); }
-    if (fetch_url_resolve(arena, &u, loc, sb) != 0) { return Err(fetch_client_error_text(FETCH_CLIENT_ERR_LOCATION)); }
+    if (fetch_url_resolve(arena, &u, loc, sb) != 0) {
+      return Err(fetch_client_error_text(FETCH_CLIENT_ERR_LOCATION));
+    }
     var next: string = strbuf_finish_string(sb);
     var nu: HttpUrl;
-    if (http_url_parse(next, &nu) != 0) { return Err(fetch_client_error_text(FETCH_CLIENT_ERR_LOCATION)); }
-    if (u.tls != 0 && nu.tls == 0 && c->allow_downgrade == 0) { return Err(fetch_client_error_text(FETCH_CLIENT_ERR_DOWNGRADE)); }
+    if (http_url_parse(next, &nu) != 0) {
+      return Err(fetch_client_error_text(FETCH_CLIENT_ERR_LOCATION));
+    }
+    if (u.tls != 0 && nu.tls == 0 && c->allow_downgrade == 0) {
+      return Err(fetch_client_error_text(FETCH_CLIENT_ERR_DOWNGRADE));
+    }
 
     var keep_body: bool = fetch_redirect_keeps_body(reply->status, cverb);
-    var fresh: HttpHeader* = (HttpHeader*)arena_alloc(arena, (int64)(nh + 1) * (int64)sizeof(HttpHeader));
+    var fresh: HttpHeader* =
+        (HttpHeader*)arena_alloc(arena, (int64)(nh + 1) * (int64)sizeof(HttpHeader));
     if (fresh == 0) { return Err(http_error_text(HTTP_ERR_NOMEM)); }
     nh = fetch_redirect_headers(hdrs, nh, fresh, !fetch_url_same_host(&u, &nu), !keep_body);
     hdrs = fresh;
@@ -598,6 +670,10 @@ export fn fetch_client_request(c: FetchClient*, arena: Arena*, verb: string, url
   return Err("unreachable");
 }
 
-export fn fetch_client_get(c: FetchClient*, arena: Arena*, url: string) -> Result<FetchReply*, string> {
+export fn fetch_client_get(
+  c: FetchClient*,
+  arena: Arena*,
+  url: string
+) -> Result<FetchReply*, string> {
   return fetch_client_request(c, arena, "GET", url, (HttpHeader*)0, 0, "");
 }

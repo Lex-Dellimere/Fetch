@@ -1,4 +1,4 @@
-// mbuild.mettle: the project file for fetch.
+// mbuild.mettle: the project file for fetch
 
 import "mbuild/api";
 

@@ -1,4 +1,4 @@
-// Redirect rules and Location resolution.
+// redirect rules and Location resolution
 
 import "fetch/redirect";
 import "std/http";
@@ -19,8 +19,16 @@ fn resolve(base: string, loc: string) -> string {
 }
 
 fn main() -> int32 {
-  t_ok("follows", fetch_redirect_follows(301) && fetch_redirect_follows(302) && fetch_redirect_follows(303) && fetch_redirect_follows(307) && fetch_redirect_follows(308));
-  t_ok("does not follow", !fetch_redirect_follows(200) && !fetch_redirect_follows(300) && !fetch_redirect_follows(304) && !fetch_redirect_follows(305) && !fetch_redirect_follows(404));
+  t_ok(
+    "follows",
+    fetch_redirect_follows(301) && fetch_redirect_follows(302) && fetch_redirect_follows(303) &&
+    fetch_redirect_follows(307) && fetch_redirect_follows(308)
+  );
+  t_ok(
+    "does not follow",
+    !fetch_redirect_follows(200) && !fetch_redirect_follows(300) && !fetch_redirect_follows(304) &&
+    !fetch_redirect_follows(305) && !fetch_redirect_follows(404)
+  );
 
   t_str("303 POST", fetch_redirect_method(303, "POST"), "GET");
   t_str("303 PUT", fetch_redirect_method(303, "PUT"), "GET");
@@ -38,15 +46,23 @@ fn main() -> int32 {
   t_ok("308 keeps body", fetch_redirect_keeps_body(308, "POST"));
 
   var h: HttpHeader[5];
-  h[0].name = "Authorization"; h[0].value = "Bearer x";
-  h[1].name = "cookie"; h[1].value = "a=b";
-  h[2].name = "X-Keep"; h[2].value = "1";
-  h[3].name = "Content-Type"; h[3].value = "text/plain";
-  h[4].name = "Accept"; h[4].value = "*/*";
+  h[0].name = "Authorization";
+  h[0].value = "Bearer x";
+  h[1].name = "cookie";
+  h[1].value = "a=b";
+  h[2].name = "X-Keep";
+  h[2].value = "1";
+  h[3].name = "Content-Type";
+  h[3].value = "text/plain";
+  h[4].name = "Accept";
+  h[4].value = "*/*";
   var o: HttpHeader[5];
   t_eq("keep all", (int64)fetch_redirect_headers(&h[0], 5, &o[0], false, false), 5);
   t_eq("drop auth", (int64)fetch_redirect_headers(&h[0], 5, &o[0], true, false), 3);
-  t_ok("drop auth names", o[0].name == "X-Keep" && o[1].name == "Content-Type" && o[2].name == "Accept");
+  t_ok(
+    "drop auth names",
+    o[0].name == "X-Keep" && o[1].name == "Content-Type" && o[2].name == "Accept"
+  );
   t_eq("drop body headers", (int64)fetch_redirect_headers(&h[0], 5, &o[0], false, true), 4);
   t_eq("drop both", (int64)fetch_redirect_headers(&h[0], 5, &o[0], true, true), 2);
 

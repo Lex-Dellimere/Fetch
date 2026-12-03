@@ -1,4 +1,4 @@
-// A certificate for another name is refused, even when the CA is trusted.
+// a certificate for another name is refused, even when the CA is trusted
 
 import "fetch/fetch";
 import "mtls/mtls";

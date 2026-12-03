@@ -1,4 +1,4 @@
-// Error codes the client adds to std/http's HTTP_ERR_*.
+// error codes the client adds to std/http's HTTP_ERR_*
 
 import "std/http";
 
